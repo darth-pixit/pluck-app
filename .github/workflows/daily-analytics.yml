@@ -1,0 +1,48 @@
+name: Daily Analytics Email
+
+on:
+  schedule:
+    # 7:30 AM IST = 2:00 AM UTC
+    - cron: "0 2 * * *"
+  workflow_dispatch: {}
+
+jobs:
+  send-report:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set report date
+        id: date
+        run: echo "date=$(date +'%b %-d, %Y')" >> $GITHUB_OUTPUT
+
+      - name: Generate analytics HTML
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Optional — add these repo secrets to enrich the report:
+          # POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}
+          # POSTHOG_PROJECT_ID: ${{ secrets.POSTHOG_PROJECT_ID }}
+          # MIXPANEL_SECRET: ${{ secrets.MIXPANEL_SECRET }}
+          # DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: node scripts/analytics-report.js > /tmp/report.html
+
+      - name: Send email via Gmail SMTP
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.GMAIL_USER }}
+          password: ${{ secrets.GMAIL_APP_PASSWORD }}
+          subject: "Pluks Daily Analytics · ${{ steps.date.outputs.date }}"
+          to: parth.dixit@alumni.iitd.ac.in
+          from: Pluks Analytics <${{ secrets.GMAIL_USER }}>
+          html_body: file:///tmp/report.html
+          convert_markdown: false
