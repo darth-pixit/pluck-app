@@ -1,0 +1,40 @@
+name: Daily Analytics Digest
+
+on:
+  schedule:
+    # 03:30 UTC = 09:00 IST every day
+    - cron: '30 3 * * *'
+  workflow_dispatch: # manual trigger from Actions tab
+
+jobs:
+  send-digest:
+    name: Send Pluks Analytics Email
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: scripts/package.json
+
+      - name: Install dependencies
+        run: npm install
+        working-directory: scripts
+
+      - name: Run analytics digest
+        env:
+          POSTHOG_PERSONAL_API_KEY: ${{ secrets.POSTHOG_PERSONAL_API_KEY }}
+          POSTHOG_PROJECT_ID:       ${{ secrets.POSTHOG_PROJECT_ID }}
+          GMAIL_USER:               ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD:       ${{ secrets.GMAIL_APP_PASSWORD }}
+          RECIPIENT_EMAIL:          ${{ secrets.RECIPIENT_EMAIL || 'parth.dixit@alumni.iitd.ac.in' }}
+          RELEASES_REPO:            ${{ secrets.RELEASES_REPO }}
+          GITHUB_TOKEN:             ${{ github.token }}
+        run: node analytics-digest.mjs
+        working-directory: scripts
