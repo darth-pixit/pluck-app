@@ -1,0 +1,24 @@
+name: Daily Analytics Email
+
+on:
+  schedule:
+    # 7:30 AM UTC = 1:00 PM IST
+    - cron: '30 7 * * *'
+  workflow_dispatch:
+
+jobs:
+  analytics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Send daily analytics email
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: python scripts/analytics_email.py
