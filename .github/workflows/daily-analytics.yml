@@ -1,0 +1,31 @@
+name: Daily Analytics Digest
+
+on:
+  schedule:
+    - cron: '30 3 * * *'   # 09:00 IST every day
+  workflow_dispatch:         # manual trigger
+
+jobs:
+  send-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: scripts/package.json
+
+      - name: Install dependencies
+        run: cd scripts && npm install
+
+      - name: Send analytics digest
+        env:
+          POSTHOG_PERSONAL_API_KEY: ${{ secrets.POSTHOG_PERSONAL_API_KEY }}
+          POSTHOG_PROJECT_ID:       ${{ secrets.POSTHOG_PROJECT_ID }}
+          GMAIL_USER:               ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD:       ${{ secrets.GMAIL_APP_PASSWORD }}
+          RELEASES_REPO:            ${{ secrets.RELEASES_REPO }}
+          GITHUB_TOKEN:             ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/analytics-digest.mjs

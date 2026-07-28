@@ -1,0 +1,8 @@
+{
+  "name": "pluks-analytics-digest",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "nodemailer": "^6.9.0"
+  }
+}
